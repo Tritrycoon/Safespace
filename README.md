@@ -1,0 +1,2 @@
+# Safespace
+Blog
