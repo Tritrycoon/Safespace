@@ -14,6 +14,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unzip project
+        run: |
+          unzip -q -o safespace-app.zip
+          ls safespace-app
+
       - uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -24,30 +29,36 @@ jobs:
           java-version: 17
 
       - name: Install dependencies
+        working-directory: safespace-app
         run: npm install --no-audit --no-fund
 
       - name: Fill config (client IDs, build number)
+        working-directory: safespace-app
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
         run: python3 scripts/inject-config.py
 
       - name: Create Android project
+        working-directory: safespace-app
         run: npx cap add android
 
       - name: Patch Android project (deep link, icons, version)
+        working-directory: safespace-app
         run: python3 scripts/prepare-android.py
 
       - name: Sync web assets
+        working-directory: safespace-app
         run: npx cap sync android
 
       - name: Build release APK
-        working-directory: android
+        working-directory: safespace-app/android
         run: |
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
       - name: Sign APK
+        working-directory: safespace-app
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -57,12 +68,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: SafeSpace-apk
-          path: SafeSpace.apk
+          path: safespace-app/SafeSpace.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
           name: SafeSpace build ${{ github.run_number }}
-          files: SafeSpace.apk
+          files: safespace-app/SafeSpace.apk
           make_latest: true
