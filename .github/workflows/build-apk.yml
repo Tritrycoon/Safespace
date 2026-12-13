@@ -37,18 +37,18 @@ jobs:
         env:
           GOOGLE_CLIENT_ID: ${{ vars.GOOGLE_CLIENT_ID }}
           MS_CLIENT_ID: ${{ vars.MS_CLIENT_ID }}
-          SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          SUPABASE_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
         run: python3 scripts/inject-config.py
 
       - name: SafeSpace fix (addListener + config check)
         working-directory: safespace-app
         env:
-          SB_URL: ${{ vars.SUPABASE_URL }}
-          SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+          SB_URL: ${{ vars.SUPABASE_URL || secrets.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_ANON_KEY || secrets.SUPABASE_ANON_KEY }}
         run: |
           check() {
-            if [ -z "$2" ]; then echo "::warning::$1 Variables me nahi mila";
+            if [ -z "$2" ]; then echo "::warning::$1 Variables aur Secrets dono me nahi mila";
             elif grep -qF -- "$2" www/config.js; then echo "$1: config.js me hai";
             else echo "::warning::$1 set hai, par config.js me nahi pahuncha"; fi
           }
