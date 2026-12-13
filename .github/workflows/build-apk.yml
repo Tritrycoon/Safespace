@@ -59,6 +59,12 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease --no-daemon
 
+      - name: Release notes
+        working-directory: safespace-app
+        run: |
+          python3 scripts/make-notes.py
+          echo "VER=$(cat version.txt)" >> $GITHUB_ENV
+
       - name: Sign APK
         working-directory: safespace-app
         env:
@@ -76,6 +82,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: SafeSpace build ${{ github.run_number }}
+          name: SafeSpace v${{ env.VER }} (build ${{ github.run_number }})
+          body_path: safespace-app/notes.md
           files: safespace-app/SafeSpace.apk
           make_latest: true
