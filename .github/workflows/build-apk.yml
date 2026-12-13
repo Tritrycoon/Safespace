@@ -41,6 +41,36 @@ jobs:
           SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
         run: python3 scripts/inject-config.py
 
+      - name: SafeSpace fix (addListener + config check)
+        working-directory: safespace-app
+        env:
+          SB_URL: ${{ vars.SUPABASE_URL }}
+          SB_KEY: ${{ vars.SUPABASE_ANON_KEY }}
+        run: |
+          check() {
+            if [ -z "$2" ]; then echo "::warning::$1 Variables me nahi mila";
+            elif grep -qF -- "$2" www/config.js; then echo "$1: config.js me hai";
+            else echo "::warning::$1 set hai, par config.js me nahi pahuncha"; fi
+          }
+          check SUPABASE_URL "$SB_URL"
+          check SUPABASE_ANON_KEY "$SB_KEY"
+          cat > www/capfix.js <<'EOF'
+          (function () {
+            var P = (window.Capacitor && window.Capacitor.Plugins) || {};
+            Object.keys(P).forEach(function (name) {
+              var plugin = P[name];
+              if (!plugin || typeof plugin.addListener !== 'function') return;
+              var original = plugin.addListener.bind(plugin);
+              plugin.addListener = function () {
+                return Promise.resolve(original.apply(null, arguments));
+              };
+            });
+          })();
+          EOF
+          grep -q 'capfix.js' www/index.html || sed -i '0,/<script/s//<script src="capfix.js"><\/script>\n<script/' www/index.html
+          grep -q 'capfix.js' www/index.html || { echo "::error::capfix.js index.html me add nahi hua"; exit 1; }
+          echo "Fix applied"
+
       - name: Create Android project
         working-directory: safespace-app
         run: npx cap add android
